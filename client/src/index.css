@@ -1,0 +1,4 @@
+@import "tailwindcss";
+@theme {
+ --color-brand: #0f766e;
+}
