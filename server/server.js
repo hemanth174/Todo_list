@@ -1,6 +1,7 @@
 const express = require("express");
 const cors = require("cors");
 const dotenv = require("dotenv");
+const db = require("./database");
 const app = express();
 
 app.use(
@@ -14,72 +15,96 @@ dotenv.config();
 app.use(express.json());
 const PORT = process.env.PORT;
 
-let todos = [];
-let nextId = 1;
-
 app.get("/api/todos", (req, res) => {
-  res.json(todos);
+  const getData = `
+        SELECT * FROM todos
+    `;
+
+  db.all(getData, [], (err, rows) => {
+    if (err) {
+      return res.status(500).json({
+        error: err.message,
+      });
+    }
+
+    res.json(rows);
+  });
 });
 
 app.post("/api/todos", (req, res) => {
-  const title = req.body;
+  const { title, completed } = req.body;
 
-  if (title === "") {
-    return res.status(400).json({ error: "Todo title is required" });
-  }
-
-  const todo = { id: nextId++, title, completed: false };
- 
-  todos.push(todo);
-  res.status(201).json(todo);
-});
-
-
-app.put("/api/todos/:id", (req, res) => {
-  const id = Number(req.params.id);
-
-  const todo = todos.find((item) => item.id === id);
-
-  if (todo === undefined) {
-    return res.status(404).json({ error: "Todo not found" });
-  }
-
-  if (req.body.title) {
-    const title = req.body.title.trim();
-    if (title === "") {
-      return res.status(400).json({ error: "Todo title is required" });
+  const addData = `
+  INSERT INTO todos (title, completed) VALUES (?, ?)
+  `;
+  db.run(addData, [title, completed ? 1 : 0], (err, rows) => {
+    if (err) {
+      return res.status(500).json({
+        error: err.message,
+      });
     }
-    todo.title = title;
-  }
+    res.status(201).json({
+      id: this.lastID,
+      title,
+      completed: Boolean(completed),
+    });
+  });
+});
 
-  if (Object.prototype.hasOwnProperty.call(req.body, "completed")) {
-    if (typeof req.body.completed !== "boolean") {
-      return res.status(400).json({ error: "Completed must be a boolean" });
+app.put("/api/todos/:id", async (req, res) => {
+  const { id } = req.params;
+  const { title, completed } = req.body;
+
+  try {
+    if (title === undefined || completed === undefined) {
+      return res
+        .status(400)
+        .json({ error: "Title and completed status are required" });
     }
-    todo.completed = req.body.completed;
-  }
 
-  res.json(todo);
+    const existingTodo = await db.get("SELECT id FROM todos WHERE id = ?", [
+      id,
+    ]);
+    if (!existingTodo) {
+      return res.status(404).json({ error: "Todo not found" });
+    }
+    await db.run("UPDATE todos SET title = ?, completed = ? WHERE id = ?", [
+      title,
+      completed,
+      id,
+    ]);
+    return res.status(200).json({ id, title, completed });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ error: "Internal server error" });
+  }
 });
 
-app.delete("/api/todos/:id", (req, res) => {
-  const id = Number(req.params.id);
+app.delete("/api/todos/:id", async (req, res) => {
+  const { id } = req.params;
+  try {
+    const existingTodo = await db.get("SELECT id FROM todos WHERE id = ?", [
+      id,
+    ]);
 
-  const todoIndex = todos.findIndex((todo) => todo.id === id);
-
-  if (todoIndex === -1) {
-    return res.status(404).json({ error: "Todo not found" });
+    if (!existingTodo) {
+      return res.status(404).json({ error: "Todo not found" });
+    }
+    await db.run("DELETE FROM todos WHERE id = ?", [id]);
+    return res.status(200).json({ message: "Todo deleted successfully", id });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ error: "Internal server error" });
   }
-
-  todos.splice(todoIndex, 1);
-  res.status(204).send();
 });
-
-app.delete("/api/todos", (req, res) => {
-  if (todos.length >= 10) {
-    todos.length = 0;
+app.delete("/api/todos", async (req, res) => {
+  try {
+    await db.run("DELETE FROM todos");
+    res.status(204).send();
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Could not delete todos" });
   }
-  res.status(204).send();
 });
 
 app.listen(PORT, () => {
