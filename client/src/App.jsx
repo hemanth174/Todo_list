@@ -2,22 +2,16 @@ import "./App.css";
 
 import { useState, useEffect } from "react";
 
-import { ListTodo } from "lucide-react";
-
-
-
-
-
+import { ListTodo, LoaderPinwheelIcon } from "lucide-react";
 
 function App() {
   const [input, setInput] = useState("");
-
+  const [loading, setLoading] = useState(true);
 
   const [data, setData] = useState([]);
 
-
   const [error, setError] = useState("");
-const API_URL = "http://localhost:3000/api/todos";
+  const API_URL = "http://localhost:3000/api/todos";
   const getTodos = async () => {
     const response = await fetch(API_URL);
     if (!response.ok)
@@ -75,26 +69,30 @@ const API_URL = "http://localhost:3000/api/todos";
     if (response.ok) getTodos();
   };
 
-const deleteAllTodos = async () => {
-  try {
-    const response = await fetch(API_URL, { method: "DELETE" });
+  const deleteAllTodos = async () => {
+    try {
+      const response = await fetch(API_URL, { method: "DELETE" });
 
-    if (!response.ok) {
-      throw new Error(`Delete failed (${response.status})`);
+      if (!response.ok) {
+        throw new Error(`Delete failed (${response.status})`);
+      }
+
+      setData([]);
+    } catch (error) {
+      console.error(error);
+      setError("Could not delete todos. Check that the server is running.");
     }
-
-    setData([]);
-  } catch (error) {
-    console.error(error);
-    setError("Could not delete todos. Check that the server is running.");
-  }
-};
+  };
   useEffect(() => {
     const loadTodos = async () => {
-      const response = await fetch(API_URL);
-      if (response.ok) {
-        const todos = await response.json();
-        setData(todos);
+      try {
+        const response = await fetch(API_URL);
+        if (!response.ok) throw new Error("Could not load todos");
+        setData(await response.json());
+      } catch (error) {
+        setError("Could not load todos.");
+      } finally {
+        setLoading(false);
       }
     };
 
@@ -103,7 +101,6 @@ const deleteAllTodos = async () => {
 
   return (
     <div className="main">
-     
       <h1 className="font-extrabold text-[24px] p-[15px]">Todo List</h1>
       <form onSubmit={handleSubmit}>
         <div className="flex p-4 items-center gap-2">
@@ -135,8 +132,9 @@ const deleteAllTodos = async () => {
             Delete All
           </button>
         </div>
-        
-        {data.length > 0 ? (
+        {loading ? (
+          <LoaderPinwheelIcon className="flex justify-center items-center animate-spin" />
+        ) : data.length > 0 ? (
           <div className="flex flex-col gap-2">
             {data.map((todo) => (
               <li
