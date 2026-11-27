@@ -1,12 +1,23 @@
 import "./App.css";
+
 import { useState, useEffect } from "react";
+
 import { ListTodo } from "lucide-react";
-const API_URL = "http://localhost:3000/api/todos";
+
+
+
+
+
 
 function App() {
   const [input, setInput] = useState("");
+
+
   const [data, setData] = useState([]);
+
+
   const [error, setError] = useState("");
+const API_URL = "http://localhost:3000/api/todos";
   const getTodos = async () => {
     const response = await fetch(API_URL);
     if (!response.ok)
@@ -52,32 +63,32 @@ function App() {
   };
 
   const updateTodo = async (id, completed) => {
+    const todo = data.find((item) => item.id === id);
+    if (!todo) return;
+
     const response = await fetch(`${API_URL}/${id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ completed }),
+      body: JSON.stringify({ title: todo.title, completed }),
     });
 
     if (response.ok) getTodos();
   };
 
-  const deleteAllTodos = async () => {
-    if (data.length < 10) {
-      setError("You need to add atleast 10 todos :(");
-      setTimeout(() => {
-        setError("");
-      }, 2500);
-      return;
+const deleteAllTodos = async () => {
+  try {
+    const response = await fetch(API_URL, { method: "DELETE" });
+
+    if (!response.ok) {
+      throw new Error(`Delete failed (${response.status})`);
     }
 
-    const response = await fetch(`${API_URL}`, {
-      method: "DELETE",
-    });
-
-    if (response.ok) {
-      setData([]);
-    }
-  };
+    setData([]);
+  } catch (error) {
+    console.error(error);
+    setError("Could not delete todos. Check that the server is running.");
+  }
+};
   useEffect(() => {
     const loadTodos = async () => {
       const response = await fetch(API_URL);
@@ -92,6 +103,7 @@ function App() {
 
   return (
     <div className="main">
+     
       <h1 className="font-extrabold text-[24px] p-[15px]">Todo List</h1>
       <form onSubmit={handleSubmit}>
         <div className="flex p-4 items-center gap-2">
@@ -123,6 +135,7 @@ function App() {
             Delete All
           </button>
         </div>
+        
         {data.length > 0 ? (
           <div className="flex flex-col gap-2">
             {data.map((todo) => (
