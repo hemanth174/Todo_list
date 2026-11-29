@@ -1,4 +1,5 @@
 import "./App.css";
+import AIChat from "./AIChat";
 
 import { useState, useEffect } from "react";
 import { ListTodo, LoaderPinwheelIcon, LucideTrash2 } from "lucide-react";
@@ -73,10 +74,9 @@ function App() {
   const [deleteId, setDeleteId] = useState(null);
   const [data, setData] = useState([]);
   const [deleteAllOpen, setDeleteAllOpen] = useState(false);
-  ``;
 
   const [error, setError] = useState("");
-  const API_URL = "http://localhost:3000/api/todos";
+  const API_URL = (import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api") + "/todos";
   const getTodos = async () => {
     const response = await fetch(API_URL);
     if (!response.ok)
@@ -272,6 +272,7 @@ function App() {
           </div>
         )}
       </ul>
+      <AIChat onChange={getTodos} />
     </div>
   );
 }
