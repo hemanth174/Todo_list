@@ -1,0 +1,12 @@
+@keyframes second-roll {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.animate-second-roll {
+  animation: second-roll 0.25s ease-out;
+}
